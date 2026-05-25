@@ -1,0 +1,161 @@
+{
+  "_comment": "SysAdmin Agent - Lista Blanca v1.0. NUNCA tocar estos procesos ni carpetas.",
+  "protected_processes": {
+    "_comment": "Nombres en minúsculas para comparación case-insensitive",
+    "os_kernel": [
+      "system",
+      "system idle process",
+      "registry",
+      "smss.exe",
+      "csrss.exe",
+      "wininit.exe",
+      "winlogon.exe",
+      "lsass.exe",
+      "lsm.exe",
+      "services.exe",
+      "ntoskrnl.exe"
+    ],
+    "ui_shell": [
+      "explorer.exe",
+      "dwm.exe",
+      "sihost.exe",
+      "taskhostw.exe",
+      "shellexperiencehost.exe",
+      "startmenuexperiencehost.exe",
+      "searchhost.exe",
+      "textinputhost.exe",
+      "runtimebroker.exe",
+      "ctfmon.exe",
+      "fontdrvhost.exe"
+    ],
+    "core_services": [
+      "svchost.exe",
+      "spoolsv.exe",
+      "audiodg.exe",
+      "dashost.exe",
+      "conhost.exe",
+      "wmiprvse.exe",
+      "wmiapsrv.exe",
+      "msdtc.exe",
+      "lsaiso.exe",
+      "securityhealthservice.exe",
+      "securityhealthsystray.exe"
+    ],
+    "windows_defender": [
+      "msmpeng.exe",
+      "nissrv.exe",
+      "mpcmdrun.exe",
+      "antimalware service executable",
+      "mpdefendercoreservice.exe"
+    ],
+    "management_tools": [
+      "taskmgr.exe",
+      "mmc.exe",
+      "regedit.exe",
+      "services.msc",
+      "eventvwr.exe",
+      "perfmon.exe"
+    ],
+    "network_core": [
+      "dns.exe",
+      "svchost.exe"
+    ],
+    "update_services": [
+      "wuauclt.exe",
+      "trustedinstaller.exe",
+      "tiworker.exe",
+      "usoclient.exe",
+      "musnotification.exe",
+      "wudfhost.exe"
+    ],
+    "developer_and_agent": [
+      "python.exe",
+      "pythonw.exe",
+      "python3.exe",
+      "pwsh.exe",
+      "powershell.exe",
+      "powershell_ise.exe",
+      "cmd.exe",
+      "claude.exe",
+      "node.exe",
+      "code.exe",
+      "windsurf.exe",
+      "cursor.exe",
+      "git.exe",
+      "ssh.exe"
+    ],
+    "hardware_drivers": [
+      "amdow.exe",
+      "atieclxx.exe",
+      "atiesrxx.exe",
+      "nvcontainer.exe",
+      "nvdisplay.container.exe",
+      "nvspcap64.dll"
+    ]
+  },
+  "protected_folders": {
+    "_comment": "Rutas absolutas. El agente NUNCA operará dentro de estas carpetas.",
+    "system_critical": [
+      "C:\\Windows",
+      "C:\\Windows\\System32",
+      "C:\\Windows\\SysWOW64",
+      "C:\\Windows\\WinSxS",
+      "C:\\Windows\\Boot",
+      "C:\\Windows\\Fonts"
+    ],
+    "program_files": [
+      "C:\\Program Files",
+      "C:\\Program Files (x86)",
+      "C:\\ProgramData\\Microsoft",
+      "C:\\ProgramData\\Windows Defender"
+    ],
+    "user_critical": [
+      "C:\\Users\\nicon\\Documents",
+      "C:\\Users\\nicon\\Desktop",
+      "C:\\Users\\nicon\\OneDrive",
+      "C:\\Users\\nicon\\AppData\\Roaming\\Microsoft",
+      "C:\\Users\\nicon\\AppData\\Local\\Microsoft",
+      "C:\\Users\\nicon\\AppData\\Local\\Programs"
+    ],
+    "agent_self": [
+      "C:\\Users\\nicon\\OneDrive\\Desktop\\agentelimpiador",
+      "C:\\Users\\nicon\\OneDrive\\Desktop\\claude code"
+    ]
+  },
+  "safe_cleanup_targets": {
+    "_comment": "ÚNICAS rutas donde el módulo cleaner tiene permiso de operar.",
+    "temp_folders": [
+      "%TEMP%",
+      "%TMP%",
+      "C:\\Windows\\Temp",
+      "C:\\Windows\\Prefetch",
+      "C:\\Users\\nicon\\AppData\\Local\\Temp"
+    ],
+    "cache_folders": [
+      "C:\\Users\\nicon\\AppData\\Local\\Google\\Chrome\\User Data\\Default\\Cache",
+      "C:\\Users\\nicon\\AppData\\Local\\Microsoft\\Edge\\User Data\\Default\\Cache",
+      "C:\\Users\\nicon\\AppData\\Local\\Mozilla\\Firefox\\Profiles",
+      "C:\\Users\\nicon\\AppData\\Local\\Microsoft\\Windows\\INetCache",
+      "C:\\Users\\nicon\\AppData\\Local\\Microsoft\\Windows\\Explorer"
+    ],
+    "log_folders": [
+      "C:\\Windows\\Logs",
+      "C:\\Users\\nicon\\AppData\\Local\\CrashDumps"
+    ],
+    "safe_extensions": [".tmp", ".temp", ".log", ".old", ".bak", ".chk", "~"],
+    "max_file_age_days": 7
+  },
+  "network_policy": {
+    "trusted_ip_ranges": [
+      "127.0.0.0/8",
+      "192.168.0.0/16",
+      "10.0.0.0/8",
+      "172.16.0.0/12"
+    ],
+    "suspicious_ports": [4444, 1337, 31337, 6666, 6667, 9001, 9030, 1080, 3128],
+    "always_trusted_processes": [
+      "chrome.exe", "msedge.exe", "firefox.exe", "outlook.exe",
+      "discord.exe", "telegram.exe", "onedrive.exe", "dropbox.exe"
+    ]
+  }
+}

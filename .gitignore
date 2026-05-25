@@ -1,0 +1,19 @@
+# Logs de sesión (contienen info del sistema local)
+logs/
+*.log
+
+# Archivos temporales del agente
+logs/_standby_flush.ps1
+logs/connections_raw.json
+
+# Python
+__pycache__/
+*.py[cod]
+*.pyo
+.env
+venv/
+.venv/
+
+# Windows
+Thumbs.db
+desktop.ini
