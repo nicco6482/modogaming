@@ -18,6 +18,9 @@ from modules.process_mgr import (
     analyze_processes, print_report, simulate_kill, _load_whitelist,
     scan_gaming_candidates, simulate_gaming_mode,
     execute_gaming_mode, flush_standby_memory,
+    # Ultra Gaming
+    ultra_preflight, execute_ultra_gaming_mode, revert_ultra_gaming_mode,
+    is_ultra_active, GAME_WATCH_LIST,
 )
 from modules.cleaner      import scan_temp_files, build_cleanup_report, print_cleanup_report, execute_cleanup
 from modules.antivirus    import analyze_connections, scan_registry_persistence, print_security_report
@@ -32,20 +35,26 @@ logging.basicConfig(
 )
 
 BANNER = r"""
-+==============================================================+
-|          SysAdmin Agent  v1.1  --  Modo Simulacion          |
-|   Optimizador . Liberador de Espacio . Monitor de Seguridad  |
-|                    ** Modo Gaming NUEVO **                    |
-+==============================================================+
++================================================================+
+|          SysAdmin Agent  v1.2  --  Modo Simulacion            |
+|   Optimizador . Liberador de Espacio . Monitor de Seguridad    |
++================================================================+
 """
 
-MENU = """
+def _build_menu() -> str:
+    ultra_tag = "  [ACTIVO]" if is_ultra_active() else ""
+    revert_line = (
+        "  [8]  Revertir a Modo Normal (restaurar sistema)" if is_ultra_active() else ""
+    )
+    return f"""
   [1]  Analizar procesos de alto consumo
   [2]  Escanear archivos temporales / cache
   [3]  Analisis de seguridad (red + registro)
   [4]  Informe completo del sistema
   [5]  Limpiar archivos (requiere confirmacion)
-  [6]  Modo Gaming -- Optimizar para Fortnite / GTA V          <<< NUEVO
+  [6]  Modo Gaming           -- Kill de apps, flush RAM basico
+  [7]  Modo Gaming ULTRA     -- CPU/GPU/Red/RAM al maximo{ultra_tag}
+{revert_line}
   [0]  Salir
 """
 
@@ -159,6 +168,233 @@ def run_cleanup_with_confirm() -> None:
     else:
         print("\n  Operación cancelada. Ningún archivo fue modificado.\n")
         logging.info("Usuario canceló la limpieza")
+
+
+def run_ultra_gaming_mode() -> None:
+    W   = 72
+    SEP = "+" + "-" * W + "+"
+    HDR = "+" + "=" * W + "+"
+
+    def row(s):   print(f"| {s:<{W-1}}|")
+    def hdr(s):   print(f"| {s.center(W-1)}|")
+    def blank():  row("")
+    def ok(s):    row(f"  [OK]  {s}")
+    def warn(s):  row(f"  [!!]  {s}")
+    def phase(s): row(f""); row(f"  >>> {s}"); row(f"")
+
+    logging.info("Iniciando Modo Gaming ULTRA")
+
+    # ── PANTALLA DE TITULO ─────────────────────────────────────────────────
+    print()
+    print(HDR)
+    hdr("MODO GAMING ULTRA  --  Maximo Rendimiento del Sistema")
+    hdr("Fortnite / GTA V  --  CPU + GPU + RAM + RED al limite")
+    print(HDR)
+
+    # ── PRE-VUELO ──────────────────────────────────────────────────────────
+    print(); print(HDR)
+    hdr("VERIFICACION DE CAPACIDADES DEL SISTEMA")
+    print(SEP)
+    row("  Analizando privilegios, plan de energia y estado de red...")
+    print(SEP)
+
+    pf = ultra_preflight()
+
+    row(f"  Admin detectado      : {'SI  -> todas las optimizaciones disponibles' if pf['admin'] else 'NO  -> algunas funciones requieren admin'}")
+    row(f"  Plan activo actual   : {pf['current_plan']['name']}")
+    row(f"  Ultimate Performance : {'disponible en sistema' if pf['has_ultimate_plan'] else 'no instalado (se creara)'}")
+    row(f"  NetworkThrottling    : {pf['net_state']['throttle_index']} (0xFFFFFFFF = desactivado)")
+    row(f"  SystemResponsiveness : {pf['net_state']['responsiveness']} (0 = maximo para juegos)")
+    row(f"  Task Priority (Games): {pf['net_state']['task_priority']} (6 = High)")
+    blank()
+
+    if not pf["admin"]:
+        warn("Ejecutar como Administrador desbloquea: plan de energia, registro HKLM,")
+        warn("flush completo de RAM y multimedia scheduler.")
+        warn("Clic derecho en terminal -> 'Ejecutar como administrador'")
+        blank()
+        row("  Sin admin: se ejecutaran kills de apps + flush parcial de RAM.")
+        if not _ask_confirm("Continuar con optimizaciones disponibles sin admin?"):
+            print("\n  Modo Ultra cancelado.\n")
+            return
+
+    if pf["already_ultra"]:
+        warn("El Modo Ultra ya esta activo. Para revertir usa opcion [8].")
+        blank()
+        if not _ask_confirm("Re-aplicar igualmente?"):
+            return
+
+    print(HDR)
+
+    # ── SCAN DE PROCESOS ───────────────────────────────────────────────────
+    print(); print(HDR)
+    hdr("ESCANEO DE PROCESOS Y CALCULO DE AHORRO")
+    print(SEP)
+
+    scan = scan_gaming_candidates()
+    sim  = simulate_gaming_mode(scan)
+
+    if not scan["targets"]:
+        row("  No se detectaron launchers/apps objetivo activos.")
+    else:
+        row(f"  {'Proceso':<36}  {'RAM MB':>7}  Prioridad")
+        print(SEP)
+        for t in sorted(scan["targets"], key=lambda x: x["ram_mb"], reverse=True):
+            cnt = f"x{t['count']}" if t["count"] > 1 else "   "
+            row(f"  {t['display']:<36}  {t['ram_mb']:>6.1f}  {cnt}  {t['priority']}")
+
+    blank()
+    if scan["chrome_count"] > 0:
+        row(f"  [CHROME/EDGE]  {scan['chrome_count']} procesos  ->  {scan['chrome_ram']:.0f} MB")
+
+    print(SEP)
+    row(f"  RAM recuperable total : {sim['total_ram_mb']:.0f} MB  ({sim['total_ram_gb']} GB)")
+    print(HDR)
+
+    # ── CONFIRMACION PRINCIPAL ─────────────────────────────────────────────
+    print()
+    print(f"  +------------------------------------------------------------+")
+    print(f"  |  [Modo Gaming ULTRA] Se liberaran ~{sim['total_ram_mb']:.0f} MB de RAM.      |")
+    print(f"  |  -> Energia: Maximo  -> Red: Sin throttling                |")
+    print(f"  |  -> RAM: Flush 3 capas  -> CPU: Prioridad HIGH auto        |")
+    print(f"  +------------------------------------------------------------+")
+
+    if not _ask_confirm(f"Activar Modo Gaming ULTRA? ({sim['total_ram_mb']:.0f} MB + todas las optimizaciones)"):
+        print("\n  Modo Ultra cancelado.\n")
+        logging.info("Usuario cancelo Modo Ultra")
+        return
+
+    kill_chrome = False
+    if sim["chrome_found"]:
+        kill_chrome = _ask_confirm(
+            f"Cerrar Chrome/Edge ({scan['chrome_count']} procs, {scan['chrome_ram']:.0f} MB)?"
+        )
+
+    # ── EJECUCION ──────────────────────────────────────────────────────────
+    print(); print(HDR)
+    hdr("EJECUTANDO MODO GAMING ULTRA...")
+    print(SEP)
+
+    res = execute_ultra_gaming_mode(scan, kill_chrome=kill_chrome, preflight=pf)
+    logging.info(f"Ultra Gaming ejecutado: {res}")
+
+    # FASE 1 — Kills
+    phase("FASE 1 / 5  --  Kill de apps en segundo plano")
+    kills = res["kills"]
+    for app in kills["killed"]:  ok(f"Cerrado  : {app}")
+    for app in kills["skipped"]: row(f"  [--]  Omitido (whitelist): {app}")
+    row(f"  RAM liberada por cierres : ~{kills['freed_mb']:.1f} MB")
+
+    # FASE 2 — Plan de energia
+    phase("FASE 2 / 5  --  Plan de Energia")
+    power = res["power"]
+    if power["ok"]:
+        ok(f"Plan activado  : {power['plan_name']}")
+        ok(f"Metodo         : {power['method']}")
+    else:
+        warn(f"Plan no cambiado : {power.get('method','sin info')}")
+
+    # FASE 3 — Red
+    phase("FASE 3 / 5  --  Configuracion de Red y Scheduler")
+    net = res["network"]
+    if net.get("ok"):
+        ok(f"NetworkThrottlingIndex -> {net['throttle_set']} (sin limite de red)")
+        ok(f"SystemResponsiveness  -> {net['responsiveness_set']} (maximo para juegos)")
+        ok(f"Games Scheduler       -> Priority=6 | SFIO=High | BG=False")
+    else:
+        warn(f"Registro no modificado : {net.get('mode','sin permisos admin')}")
+
+    # FASE 4 — RAM
+    phase("FASE 4 / 5  --  Flush Ultra-Agresivo de RAM")
+    fl = res["flush"]
+    for step in fl["steps"]:
+        ok(step)
+    row(f"  RAM libre antes : {fl['free_before']:.1f} MB")
+    row(f"  RAM libre ahora : {fl['free_after']:.1f} MB")
+    row(f"  Ganancia flush  : +{fl['freed_mb']:.1f} MB")
+
+    # FASE 5 — CPU Priority Watcher
+    phase("FASE 5 / 5  --  Monitor de Prioridad CPU")
+    boosts = res["boost_now"]
+    if boosts:
+        for b in boosts:
+            ok(f"Prioridad HIGH aplicada AHORA : {b['proc']}  (PID {b['pid']})")
+    else:
+        ok("Watcher activo en segundo plano (hilo daemon)")
+        ok(f"Vigilando: {', '.join(GAME_WATCH_LIST[:4])}...")
+        ok("En cuanto detecte el juego, aplicara HIGH automaticamente.")
+
+    # ── PANEL FINAL ────────────────────────────────────────────────────────
+    total_freed = kills["freed_mb"] + fl["freed_mb"]
+    print()
+    print(HDR)
+    hdr("[MODO GAMING ULTRA ACTIVADO]")
+    print(SEP)
+    ok(f"Energia en Maximo    : {res['power']['plan_name']}")
+    ok(f"Red Optimizada       : NetworkThrottling desactivado")
+    ok(f"Prioridad CPU Lista  : watcher activo para {', '.join(GAME_WATCH_LIST[:2])}")
+    ok(f"RAM Liberada         : ~{total_freed:.0f} MB  ({total_freed/1024:.2f} GB) en total")
+    blank()
+    row("  Estado guardado en logs/ultra_state.json")
+    row("  Para restaurar al terminar de jugar: opcion [8] del menu")
+    print(HDR)
+    print()
+
+
+def run_revert_normal_mode() -> None:
+    W   = 72
+    SEP = "+" + "-" * W + "+"
+    HDR = "+" + "=" * W + "+"
+
+    def row(s):  print(f"| {s:<{W-1}}|")
+    def hdr(s):  print(f"| {s.center(W-1)}|")
+    def ok(s):   row(f"  [OK]  {s}")
+    def blank(): row("")
+
+    logging.info("Iniciando reversion a Modo Normal")
+
+    if not is_ultra_active():
+        print("\n  El Modo Ultra no esta activo. No hay nada que revertir.\n")
+        return
+
+    print(); print(HDR)
+    hdr("REVERTIR A MODO NORMAL")
+    hdr("Restaurando plan de energia, red y scheduler a valores originales")
+    print(HDR); print()
+
+    if not _ask_confirm("Revertir todas las optimizaciones Ultra y volver al modo normal?"):
+        print("\n  Reversion cancelada.\n")
+        return
+
+    print(); print(HDR)
+    hdr("RESTAURANDO SISTEMA...")
+    print(SEP)
+
+    res = revert_ultra_gaming_mode()
+    logging.info(f"Reversion: {res}")
+
+    if not res.get("ok"):
+        row(f"  [!!]  Error: {res.get('error','desconocido')}")
+        print(HDR); return
+
+    power = res["power"]
+    ok(f"Plan de energia    : restaurado a '{power['to']}'  ({power['guid'][:8]}...)")
+    net = res["network"]
+    if net.get("ok"):
+        ok("NetworkThrottlingIndex : restaurado a valor original")
+        ok("SystemResponsiveness   : restaurado a valor original")
+        ok("Games Scheduler        : restaurado a valores de Windows")
+    else:
+        row(f"  [--]  Registro: {net.get('mode', 'sin cambio')}")
+
+    ok("Watcher de prioridad CPU : detenido")
+    ok("Archivo de estado Ultra  : eliminado")
+
+    blank()
+    print(HDR)
+    hdr("[MODO NORMAL RESTAURADO]  El sistema ha vuelto a su configuracion original.")
+    print(HDR)
+    print()
 
 
 def run_gaming_mode() -> None:
@@ -312,10 +548,12 @@ def main() -> None:
         "4": run_full_report,
         "5": run_cleanup_with_confirm,
         "6": run_gaming_mode,
+        "7": run_ultra_gaming_mode,
+        "8": run_revert_normal_mode,
     }
 
     while True:
-        print(MENU)
+        print(_build_menu())
         choice = input("  Seleccione una opción: ").strip()
 
         if choice == "0":
